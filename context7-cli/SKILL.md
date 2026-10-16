@@ -1,7 +1,7 @@
 ---
 name: context7-cli
 description: Use the ctx7 CLI to fetch library documentation, manage AI coding skills, and configure Context7 MCP. Activate when the user mentions "ctx7" or "context7", needs current docs for any library, wants to install/search/generate skills, or needs to set up Context7 for their AI coding agent.
-source: https://github.com/upstash/context7/tree/main/skills/context7-cli
+source: https://github.com/upstash/context7/tree/master/skills/context7-cli
 ---
 
 # ctx7 CLI

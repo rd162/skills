@@ -188,6 +188,14 @@ scored.sort((a, b) => b.p - a.p);
 - **Docs result (example):** 38 questions after five rounds, held-out RMSE 1.77 vs 1.87 from one proposal call.
   Needs labeled data, a proposer LLM and a trainer.
 
+### Simple memory system: `/cookbooks/basic_memory.md`
+- **For:** giving a stateless Jev call a past without re-sending everything. One extra request per call plus a dict.
+- **Steps:** (1) after each call, a **Noul** gate sees the request together with its answer and asks whether it
+  states an important fact worth remembering (gate ≥ 0.5 in the docs); if yes, save the pair as a memory;
+  (2) a wrapper adds the saved pairs to the state before each new call. Jev never recalls on its own: code
+  owns what is stored, keyed how, and what is attached.
+- **Docs result (example):** support-ticket routing 2/6 right without memory, 6/6 with it.
+
 ## Cookbooks, "Route and fill known arguments"
 
 ### Function calling: `/cookbooks/function_calling.md`
@@ -274,3 +282,11 @@ scored.sort((a, b) => b.p - a.p);
 - **For:** the case for batching. Each question is scored on its own against the document, so answers are the same
   batched or alone; batching pays for the document once. Docs result (13 questions over a 54,000-character
   article): 12.2× cheaper, 10.0× faster, no change in answers.
+
+### Twitch chat filter: `/cookbooks/twitch_chat_filter.md`
+- **For:** fast per-item triage where the rules live in code, not in the prompt. One request per message carrying
+  several questions (category **Choice**, toxic **Noul**, spoiler **Noul**), each with the shared context (stream
+  title, game); `decide()` in code maps the answers to show, highlight, dim, hide, blur.
+- **Steps:** items run concurrently (eight at a time in the docs); changing a rule re-runs only `decide()`, no new
+  model call. Same shape fits any stream of short items: messages, reviews, queue entries.
+- **Docs result (example):** 29 chat messages → 7 hidden, 2 blurred, 6 highlighted as questions.
