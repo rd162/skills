@@ -2,8 +2,8 @@
 name: doc-authoring
 description: >-
   House style for writing and reviewing technical design documents, specifications, notes and
-  runbooks: complete design content with minimal prose, one fact stated once, tables reserved for
-  records, plain noun-label captions, and evidence traceable to a real source. Use when drafting or
+  runbooks: complete design content with minimal prose, consistent restatement across views, tables reserved
+  for records, plain noun-label captions, and evidence traceable to a real source. Use when drafting or
   reviewing a design document, specification, technical note or runbook, or when a document reads as
   bloated, repetitive, narrated, or padded with unsourced examples. `scripts/voice_check.py` enforces
   what a machine can check.
@@ -18,11 +18,14 @@ source_class: llm
 Paste this page verbatim into every writing brief. `scripts/voice_check.py` enforces what a machine can.
 
 1. **Complete design, minimal prose.** Keep every piece of design content the reader needs — schemas, field
-   tables, real examples, diagrams, the model listing, names and rules. Cut the prose around it: restatement,
+   tables, real examples, diagrams, the model listing, names and rules. Cut the prose around it:
    narration, explanation of what a table already shows, textbook background.
 2. **State the fact.** Never tell objects as a story: no "first / then / finally", no "two records, two
    monitors", no object as the actor of a little narrative.
-3. **One fact, once.** No restatement, no paragraph summarising the table beside it, no section repeating another.
+3. **Each view states facts its own way; all agree.** A static, runtime, deployment or cross-cutting view may restate
+   a fact in its own words or the same words wherever its reader needs it; every restatement agrees with the owning
+   section and every other view (names, codes, states, values). Never delete design content to avoid repetition;
+   cut only a paragraph that narrates the table or figure right beside it.
 4. **Tables only for records:** schema fields, API fields and bodies, attribute mappings. Rules, steps,
    guarantees and options are an unnumbered bullet list.
 5. **Captions and diagram titles are noun labels.** `**Figure — Storage map.**` and nothing after the label.
