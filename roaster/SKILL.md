@@ -41,7 +41,7 @@ One kernel, two modes:
 | Mode | Input | Pipeline | Output |
 | --- | --- | --- | --- |
 | **REFINE** (default) | one existing artifact | blind-attack loop on it | hardened artifact |
-| **EXPLORE** | an open problem / request for alternatives | iterative tournament — it.1: 3 divergent candidates → Condorcet vote; it.2+: winner + runner-up keep seats + ONE genuinely new challenger, repeat; stop on exhaustion or budget (default 1–3 iterations) | recommended solution + alternative |
+| **EXPLORE** | an open problem / request for alternatives | iterative tournament — it.1: 3 divergent candidates → Condorcet vote; it.2+: winner + runner-up keep roles + ONE genuinely new challenger, repeat; stop on exhaustion or budget (default 1–3 iterations) | recommended solution + alternative |
 
 **Mode selection:** an artifact already exists (user draft, prior output, a repo) →
 REFINE. The user asks for the best approach, alternatives, a high-stakes decision, or
@@ -376,20 +376,20 @@ The reviewer's reaction is the signal; MASTER's private spec is the truth that f
 
 When the problem is open (no committed artifact) or the user asks for alternatives or a
 high-stakes "best approach," run an **iterative tournament**.
-Every iteration seats exactly 3 candidates — a voting quorum that yields a winner, a
+Every iteration roles exactly 3 candidates — a voting quorum that yields a winner, a
 runner-up, and one eliminated. From iteration 2 on, the winner and runner-up defend
-their seats against exactly ONE genuinely new challenger, and the cycle repeats until
+their roles against exactly ONE genuinely new challenger, and the cycle repeats until
 the strategy space is exhausted or the iteration budget is spent.
 
 ```text
 sketch       Strategy-space sketch + iteration budget   (MASTER, once per run)
 LOOP (iteration k = 1, 2, …):
-  seats          k=1 → generate 3 divergent candidates
+  roles          k=1 → generate 3 divergent candidates
                  k>1 → carry winner + runner-up (artifacts kept)
                        + generate exactly ONE genuinely new challenger
   convergence    Convergence check                  (MASTER-side, no LLM calls)
   vote           Condorcet pairwise vote            (3 isolated voters, one per pair)
-      → iteration winner + runner-up; ledger += all 3 seats
+      → iteration winner + runner-up; ledger += all 3 roles
   control        Iteration control                  → next iteration, or STOP
 output  Best-ever winner + runner-up
 ```
@@ -410,7 +410,7 @@ sketch drives the iteration budget, the novelty gate, and exhaustion detection (
 The user's explicit iteration request always overrides the default. Extend past 3 only
 on explicit request — the ledger shows diminishing returns well before then.
 
-### Seats per iteration
+### Roles per iteration
 
 **Iteration 1:** generate 3 divergent candidates **in a single context that already holds the spec and the strategy sketch** — by default MASTER's own context — so each
 candidate is aware of prior ones and can deliberately diverge — cross-awareness drives
@@ -424,7 +424,7 @@ Prompt template: `references/templates.md § Generation`.
 
 Write each candidate to a file (write-once + edit — see Artifact-Passing Modes).
 
-**Iteration k > 1:** the previous winner and runner-up keep their seats and their
+**Iteration k > 1:** the previous winner and runner-up keep their roles and their
 artifacts. MASTER generates exactly ONE new challenger, gated for novelty:
 
 - **Novelty gate.** The challenger must implement a strategy genuinely distinct from
@@ -449,7 +449,7 @@ the best-ever pick (see Output). Like the spec, it is **never shown to voters**.
 
 Skip by default: the tournament votes on candidates as generated.
 
-To harden before voting, run REFINE explicitly — per seat before the vote or once on the winner after it (see Composition modes). A per-seat pass follows Steps 2–4 verbatim: one shared AR list, fresh isolated reviewers per seat, candidates never seeing each other, independent termination per seat; carried-over seats MAY skip re-attack on a tight budget when their previous termination was DEFENSE (mark the trace `carried-skip`).
+To harden before voting, run REFINE explicitly — per role before the vote or once on the winner after it (see Composition modes). A per-role pass follows Steps 2–4 verbatim: one shared AR list, fresh isolated reviewers per role, candidates never seeing each other, independent termination per role; carried-over roles MAY skip re-attack on a tight budget when their previous termination was DEFENSE (mark the trace `carried-skip`).
 
 Why a separate step: refinement and selection answer different questions — *does this artifact survive hostile pressure* versus *which of three compares best* — and bundling them forces every tournament to pay the attack cost even when the decision is already clear.
 
@@ -479,7 +479,7 @@ Prompt template: `references/templates.md § Condorcet`.
 
 **Tally:** most pairwise wins = iteration Winner; second = Runner-up. Tie-break:
 the simpler
-solution. Append all 3 seats with their vote records to the variant ledger.
+solution. Append all 3 roles with their vote records to the variant ledger.
 
 ### Iteration control and exhaustion
 
@@ -493,12 +493,12 @@ STOP the loop and move to output when ANY of:
    genuinely new challengers AND the sketch holds no obviously stronger unexplored
    region; a further confirmation round is rarely worth the tokens.
 
-Otherwise → iteration k+1 (back to seats).
+Otherwise → iteration k+1 (back to roles).
 
 ### Output
 
 The final pair is the **best-ever by ledger** — normally the last iteration's winner +
-runner-up, since they defended their seats against every challenger.
+runner-up, since they defended their roles against every challenger.
 
 ```text
 RECOMMENDED → [Winner]: [1-line summary] | Best for: … | Trade-off: …
@@ -594,7 +594,7 @@ tell this loop ran.
 ✓ Run the convergence check first; merge >80%-overlap candidates instead of staging a fake vote
 
 ✗ [EXPLORE] Trying to enumerate ALL conceivable candidates in one generation pass
-✓ Sketch strategy NAMES cheaply, then tournament 3 seats at a time — winner + runner-up + ONE new challenger per iteration
+✓ Sketch strategy NAMES cheaply, then tournament 3 roles at a time — winner + runner-up + ONE new challenger per iteration
 
 ✗ [EXPLORE] Iteration k's "new" challenger is a re-skin of a variant-ledger entry
 ✓ Novelty gate against ledger + sketch; no genuine challenger left → exhaustion → STOP with best-ever
@@ -613,8 +613,8 @@ tell this loop ran.
 | Mode | Pattern | When |
 | --- | --- | --- |
 | **REFINE standalone** | Blind-attack loop on one artifact | Default for existing artifacts |
-| **EXPLORE standalone** | Iterative tournament: 3 seats → vote; +ONE new challenger per iteration (default 1–3) | Open problems, alternatives, high stakes |
-| **REFINE inside EXPLORE** | Per-seat REFINE on each candidate before the vote (Steps 2–4 verbatim, one shared AR list) | Vote must choose among hardened candidates; worth the attack cost |
+| **EXPLORE standalone** | Iterative tournament: 3 roles → vote; +ONE new challenger per iteration (default 1–3) | Open problems, alternatives, high stakes |
+| **REFINE inside EXPLORE** | Per-role REFINE on each candidate before the vote (Steps 2–4 verbatim, one shared AR list) | Vote must choose among hardened candidates; worth the attack cost |
 | **EXPLORE → REFINE** | Vote winner gets one extra refine pass | Maximum polish on the selected solution |
 | **REFINE → EXPLORE** | Harden a seed, then branch alternatives from it | Strengthen the baseline before exploration |
 
@@ -638,10 +638,10 @@ s₂ → ATK (same ARs, fresh reviewer)                 → reviewer → defense
 EXPLORE (iterative tournament):
 spec[Mission, G×3, P×2, C×3]
 sketch: {9 strategies} → variability HIGH → budget 3
-it1 seats: A(constraint-first), B(convention-first), C(failure-mode-first)
+it1 roles: A(constraint-first), B(convention-first), C(failure-mode-first)
 it1 convergence: overlap A/B 45%, A/C 30%, B/C 40% → distinct, proceed
 it1 vote: AB→A, AC→A, BC→B → win A, ru B                  ledger: A,B,C
-it2 seats: carry A, B + NEW D(ecosystem-first; novelty ✓ vs ledger)
+it2 roles: carry A, B + NEW D(ecosystem-first; novelty ✓ vs ledger)
 it2 vote: AB→A, AD→A, BD→D → win A, ru D                  ledger: A,B,C,D
 it2 control: stable winner ×2 + sketch coverage 7/9, no stronger region → STOP
 output: RECOMMENDED A | ALTERNATIVE D
