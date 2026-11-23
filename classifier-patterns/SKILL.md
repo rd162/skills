@@ -2,15 +2,18 @@
 name: classifier-patterns
 description: >
   The official TypeSafe patterns and cookbooks for composing Jev (System One) judgments with code, from codemode
-  with models.classify: the three primitives (Choice, Score, Noul), the four documented patterns (speculative
-  fan-out, confidence-gated routing, composite scoring, intent routing) and the cookbook recipes (re-ranking,
-  line-by-line search, structure recovery, function calling, skill suggestion, entity alignment, RAG passage
-  classification, citation checks, guardrails, SDE cascade, date extraction, pre-parsed value extraction,
-  hierarchical classification, feature discovery, classification using confidence, self-consistency, parallel
-  questions). Each entry names its docs page and states the steps as the docs state them. Use when a check is
+  with models.classify: the four primitives (Choice, Score, Noul, Box), the documented patterns (speculative
+  fan-out, screen-with-a-Noul-first, companion Noul, confidence-gated routing, probability routing, composite
+  scoring, intent routing) and the cookbook recipes (re-ranking, line-by-line search, structure recovery,
+  function calling, skill suggestion, entity alignment, RAG passage classification, citation checks, LLM-output
+  verification, guardrails, SDE cascade, date extraction, pre-parsed value extraction, shopping-cart assembly,
+  infinite-cardinality retrieval, hierarchical classification, feature discovery, classification using
+  confidence, self-consistency, parallel questions, scanned-document reading, OCR confidence and boxes,
+  feeder-cam visit logs, intelliprompter coverage). Each entry names its docs page and states the steps as
+  the docs state them. Use when a check is
   more than a single `classify` tool call: several judgments composed with code, many candidates, ranking,
   routing, or verification against evidence.
-source: https://docs.typesafe.ai/llms.txt (pages fetched 2026-10-06; official skill ~/.agents/skills/typesafe-ai/SKILL.md)
+source: https://docs.typesafe.ai/llms.txt (pages fetched 2026-11-23; official skill ~/.agents/skills/typesafe-ai/SKILL.md)
 ---
 
 # Classifier patterns: the official TypeSafe recipes
@@ -24,7 +27,10 @@ Sketches are adaptations: the docs give Python (`client.system_one(state=..., qu
 pi's `models.classify` in codemode. Adaptation notes (pi, not from the docs): the model is
 `await models.getModelOfType("classifier", "openrouter", "~typesafe/jev-latest")`; a `noul` question is written
 `{type: "bool", instructions, criteria: {true, false}}`; answers read `{choice, probabilities, confidence}`,
-`{score, confidence}`, `{probability}`; `r.stopReason !== "stop"` means failure.
+`{score, confidence}`, `{probability}`; `r.stopReason !== "stop"` means failure. Box (image localization) is
+  docs-side only: the docs' Python client, sent with the `TypeSafe-Danger-Zone-Images: true` header; no pi
+  `models.classify` mapping is claimed here. Box and images are "Dreamer-ready" (docs): prototypes only, request
+  format, answers and limits can change, accuracy will change with model updates.
 
 ## Principles (official skill, "Design the judgments" and "Compose and verify")
 
@@ -45,13 +51,18 @@ pi's `models.classify` in codemode. Adaptation notes (pi, not from the docs): th
 
 ## Primitives
 
-Pages: `/primitives.md`, `/primitives/choice.md`, `/primitives/score.md`, `/primitives/noul.md`, `/confidence.md`.
+Pages: `/primitives.md`, `/primitives/choice.md`, `/primitives/score.md`, `/primitives/noul.md`,
+`/primitives/box.md`, `/images.md`, `/confidence.md`.
 
 | Primitive | Use | Returns |
 | --- | --- | --- |
 | Choice | one of a defined set; options need descriptions that separate them; add `other`/`none` when the list may not cover the input; at most 255 options | `choice`, `probabilities`, `confidence` |
 | Score | degree along a spectrum; levels are an ordered list described in words, numbered from 0; each level judged on its own | `score` (can fall between levels), `legend`, `probabilities`, `confidence` |
 | Noul | a clean yes/no where the probability is the signal; `criteria` optionally says what yes and no mean | `noul` (0 to 1); no separate confidence |
+| Box | where something is in an image; needs an image in the request (`/images.md`) | four edges (`left`, `top`, `right`, `bottom`) as fractions of image size from the top-left |
+
+- Box/images are "Dreamer-ready" (docs `/primitives/box.md`): build prototypes, not production; send the
+  `TypeSafe-Danger-Zone-Images: true` header; format, answers and limits can change between releases.
 
 - Every answer is constrained to the options supplied; every answer is independent of the other questions.
 - Confidence is computed from the answer's own probabilities. The docs' starting pattern is three ranges: high →
@@ -80,12 +91,33 @@ const r = await models.classify(jev, { state: ticket, questions: {
 // code then reads only the answers relevant to r.answers.category.choice
 ```
 
+### Screen with a Noul first: `/patterns/noul-screen.md`
+- **For:** cost and speed when the next step is expensive. Ask one cheap Noul on a small state first; a clear yes
+  runs the expensive step, a clear no gets cheaper handling, an unsettled answer gets its own rule.
+- **When it pays (docs):** the later step needs a bigger state code must fetch first, a slower model, or a person.
+  Same state and same cost means no split: send everything in one request (speculative fan-out) and let code
+  ignore inapplicable answers.
+
+### Companion Noul: `/patterns/companion-noul.md`
+- **For:** reliability. A Choice always picks an option even when none fits, so pair it with a Noul asking
+  whether any option fits at all; code reads the Choice only on a clear yes.
+- **Steps (support example):** one request with Choice `which product` plus Noul `is this about one of our
+  products`; docs example gates: Noul above 0.7 and a sure Choice routes on, 0.3–0.7 or an unsure Choice goes
+  to a general handler, below 0.3 the Choice is ignored.
+
 ### Confidence-gated routing: `/patterns/confidence-routing.md`
 - **For:** reliability and safety. Confidence is a second axis: the answer says what, confidence says whether to act.
 - **Steps (voice-banking example):** (1) a Choice `intent` (check_balance, approve_transfer, other); (2) gate in
   code: a floor catches genuine uncertainty, then each action has its own threshold by consequence.
 - **Example thresholds (docs):** floor 0.6; checking a balance at 0.6 is fine; approving a transfer needs > 0.85,
   otherwise ask the user to confirm.
+
+### Routing by probability: `/patterns/probability-routing.md`
+- **For:** reliability and safety. Same answers, different bars: each action code can take gets its own probability
+  threshold by consequence; below threshold the answer gets its own outcome (clarify, escalate) instead of
+  counting as yes.
+- **Steps (voice-banking example):** one Choice `intent`; code checks per action: below 0.7 (docs example) or a
+  different intent goes to a human; low-risk actions pass at 0.7, riskier ones need more.
 
 ### Composite scoring: `/patterns/composite-scoring.md`
 - **For:** ranking items on several criteria at once. Break the judgment into independent dimensions, score each
@@ -161,6 +193,14 @@ scored.sort((a, b) => b.p - a.p);
 - **Example thresholds (docs):** injection_max 0.70, contradicts_min 0.70, relevant_min 0.45, evidence_min 0.55;
   first match wins.
 
+### Infinite-cardinality retrieval: `/cookbooks/infinite_cardinality_choice.md`
+- **For:** picking one item out of thousands when a Choice caps at 255 options (about forty with long texts).
+  Three stages, each reading more about fewer films (docs example: one of 5,000 films from a half-remembered
+  description): (1) one **Noul** per item on a short text, all at once in chunks; (2) again on the top eighty with
+  a long text; (3) one **Choice** over the top twenty, whose top probability says whether to trust the pick.
+- **Docs result (example):** the right film first 78% of the time, vs 33% when embedding search builds the
+  shortlist.
+
 ## Cookbooks, "Select instead of generate" and "Turn judgments into reusable data"
 
 ### Pre-parsed value extraction: `/cookbooks/pre_parsed_value_extraction_cookbook.md`
@@ -187,6 +227,12 @@ scored.sort((a, b) => b.p - a.p);
   spread; a Noul one column); CatBoost's used-feature and error report feeds the next proposal round.
 - **Docs result (example):** 38 questions after five rounds, held-out RMSE 1.77 vs 1.87 from one proposal call.
   Needs labeled data, a proposer LLM and a trainer.
+
+### Shopping-cart assembly: `/cookbooks/cart_from_primitives.md`
+- **For:** turning one natural-language sentence into a structured cart of items with fields (docs: cafe order).
+- **Steps:** (1) **find the items:** repeatedly ask a **Choice** over the remaining menu which item the order
+  mentions, remove each pick from the next request, stop at `nothing_else`; (2) **fill the fields:** one batched
+  request per found item with a **Choice** per known field; code assembles the cart.
 
 ### Simple memory system: `/cookbooks/basic_memory.md`
 - **For:** giving a stateless Jev call a past without re-sending everything. One extra request per call plus a dict.
@@ -218,6 +264,33 @@ scored.sort((a, b) => b.p - a.p);
   candidate `fits::{name}`, free to reject all. Suggest the winner as one extra line.
 - **Example thresholds (docs):** gate 0.30; fits 0.30. Docs result: wrong loads 16.8% → 7.3%.
 
+## Cookbooks, images and live coverage (Box, Score)
+
+Box/images are "Dreamer-ready" (see Primitives): prototypes only, header required, behavior can change.
+
+### Scanned-document reading: `/cookbooks/reading_scanned_documents.md`
+- **For:** checking a scan with no text layer (docs: travel vaccination record).
+- **Steps:** a **Noul** per expected item (is it on the record) plus a **Box** per item (where is its row); a
+  **Choice** per row reads the value with an `unreadable` option instead of guessing; a final text-only request
+  checks domain logic (docs: does each dose still cover the trip). Code flags rows to review.
+
+### OCR confidence and boxes: `/cookbooks/ocr_confidence_bounding_boxes.md`
+- **For:** checking values an OCR extractor already read (docs: supplier, invoice number, date, amount, bank
+  details on invoice photos).
+- **Steps:** Jev **boxes** each value on the photo, **scores** it against the page and against a crop of its box;
+  low scores go to a reviewer, the rest pass untouched (docs: all three misread values flagged).
+
+### Feeder-cam visit log: `/cookbooks/feeder_watch.md`
+- **For:** turning footage into records with plain code on top of per-frame answers (docs: one frame per second,
+  five questions per request: `bird_present` **Noul**, `how_many` **Choice**, `bird` **Box**, two species
+  **Choices**). Code aggregates into per-species visit logs.
+
+### Live coverage checklist: `/cookbooks/intelliprompter.md`
+- **For:** ticking off planned points as speech covers them, in near real time.
+- **Steps:** build a cumulative transcript; on each change send it with one **Score** per not-yet-covered note
+  ("how completely covered"); a note stays ticked once its score passes the threshold. Docs demo: teleprompter
+  from bullet notes.
+
 ## Cookbooks, "Verify and escalate"
 
 ### Double-checking citations: `/cookbooks/citation_check.md`
@@ -230,6 +303,16 @@ scored.sort((a, b) => b.p - a.p);
   documents."
 - **Limits (docs):** exact match after normalization: a truncated or reworded quote reads as fabricated (fuzzy
   matching needed for that); the section splitter is written for one document layout.
+
+### Verifying LLM answers: `/cookbooks/verify_llm_outputs.md`
+- **For:** catching an LLM's two silent failure modes against its source paragraphs: answering what the paragraphs
+  never state, and declining when the paragraphs do answer.
+- **Steps:** one request with three **Nouls** (`answerable`: do the paragraphs state every needed fact;
+  `declines`: does the answer decline; `supported`: following the paragraphs step by step, do you arrive at the
+  answer); code folds them into one risk number (declined → risk the paragraphs answer it; answered → risk
+  they do not lead to it); risk ≥ 0.2 (docs example) goes to review.
+- **Docs result (example):** 1,000 multi-step questions, 88.5% right; the check passed 73% (95.7% of those right)
+  and sent 27% to review, catching 84 of 115 wrong answers.
 
 ### SDE cascade: `/cookbooks/sde_cascade.md`
 - **For:** structured data extraction at most of a big model's quality for a fraction of the cost.

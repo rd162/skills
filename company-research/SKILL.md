@@ -1,8 +1,8 @@
 ---
 name: company-research
-description: Company research using Exa. Finds company info, competitors, news, financials, LinkedIn profiles, builds company lists. Use when researching companies, doing competitor analysis, market research, or building company lists.
-context: fork
 source: https://github.com/exa-labs/agent-skills/tree/main/skills/company-research
+context: fork
+description: Research companies and markets with Exa, including competitors, funding, news, financials, leadership, and LinkedIn profiles. Use when doing a company deep dive, competitor analysis, market research, or listing the companies in a market. Use lead-generation instead for ICP-based prospect lists and CSV output.
 ---
 
 # Company Research
@@ -128,11 +128,11 @@ web_search_advanced_exa {
 
 ## Token Isolation
 
-Never dump raw search results into main context. Spawn Task agents for Advanced Search calls; for Agent runs, go straight from `output.structured` to the final answer.
+Do not dump raw search results into the final response. When the host supports isolated subtasks and the work is large enough to justify them, use that isolation for independent Advanced Search passes. For Agent runs, synthesize from `output.structured` and preserve the relevant grounding citations.
 
 ## Browser Fallback
 
-Fall back to Claude in Chrome only when content is auth-gated or requires JavaScript rendering.
+Use an authenticated or JavaScript-capable browser only when the available retrieval tools cannot access required content and the host provides one.
 
 ## Output Format
 
@@ -143,7 +143,7 @@ Return:
 
 ## References
 
-- Exa Agent guide: https://docs.exa.ai/reference/agent-api-guide
-- Company Search reference: https://docs.exa.ai/reference/verticals/company-for-coding-agents
-- Exa MCP setup: https://docs.exa.ai/reference/exa-mcp
-- Full docs for LLMs: https://docs.exa.ai/llms.txt
+- Exa Agent guide: https://exa.ai/docs/agent/quickstart
+- Company Search reference: https://exa.ai/docs/search/data/companies-people
+- Exa MCP setup: https://exa.ai/docs/get-started/exa-mcp
+- Full docs for LLMs: https://exa.ai/docs/llms.txt

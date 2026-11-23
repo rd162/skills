@@ -107,6 +107,8 @@ It matters less on:
 
 For existing agent loops, the common Exa integration is to expose `exa.search` as a tool the LLM picks. This is different from the OpenAI-compatible endpoints in [openai-compat.md](openai-compat.md): tool calling keeps your existing LLM provider, the compat endpoints replace it.
 
+Prefer the SDK tool helpers, such as `exa.openai.web_search()`, `exa.anthropic.web_search()` and `exa.tools.web_search()` in Python, or `webSearch()` on the same namespaces in TypeScript. They ask the model for `query` and `objective` on every call and run the recommended request. To own the tool schema yourself, use one of the definitions below.
+
 OpenAI tool definition:
 
 ```python
@@ -159,8 +161,9 @@ def exa_search(query: str, objective: str | None = None):
 
 Design tips:
 
+- Add the sentence from Tell the model when to search in `SKILL.md` to the agent's system prompt, so the LLM searches instead of answering from out-of-date training data
 - Say "search the live web" in the description so the LLM picks Exa for fresh-info queries
-- Let the LLM choose `query` and `objective`, and forward both to `exa.search` unchanged; the recommended `objective` description is at https://docs.exa.ai/search/best-practices#pass-the-objective-from-agents
+- Let the LLM choose `query` and `objective`, and forward both to `exa.search` unchanged; the recommended `objective` description is at https://exa.ai/docs/search/best-practices#pass-the-objective-from-agents
 - Do not expose or hardcode categories, domain filters, or result counts the user never asked for
 - Return `highlights` rather than full `text` to keep tool-result tokens small
 - Add separate `exa_answer` or `exa_get_contents` tools instead of overloading one search tool when the agent also needs grounded answers or known-URL extraction
@@ -172,15 +175,14 @@ For a latency-critical UX, start with:
 
 ```json
 {
-  "type": "instant",
+  "type": "lite",
   "contents": {
-    "highlights": true,
-    "maxAgeHours": -1
+    "highlights": true
   }
 }
 ```
 
-This keeps the path fast: `instant` minimizes retrieval latency, bare `highlights` keeps payloads compact, and `maxAgeHours: -1` skips live-crawl overhead by using cache only.
+Lite provides low-latency, low-cost retrieval from cached content, and bare `highlights` keeps payloads compact. Lite rejects freshness options such as `contents.maxAgeHours`. Use `auto` when the request needs live fetching.
 
 ## Structured Output Patterns
 

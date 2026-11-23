@@ -1,7 +1,7 @@
 ---
 name: exa-contents
-description: "Call Exa Contents directly with cURL or raw HTTP. Use when an agent already has URLs and needs POST /contents without an SDK for extracted text, highlights, summaries, links, image links, subpages, freshness-controlled crawling, or per-URL status handling."
 source: https://github.com/exa-labs/agent-skills/tree/main/skills/exa-contents
+description: "Call Exa Contents directly with cURL or raw HTTP. Use when an agent already has URLs and needs POST /contents without an SDK for extracted text, highlights, summaries, links, image links, subpages, freshness-controlled crawling, or per-URL status handling."
 ---
 
 # Exa Contents
@@ -169,7 +169,6 @@ curl -sS -X POST "https://api.exa.ai/contents" \
 | `results[].author` | string or null | Author when available. |
 | `results[].text` | string | Returned when `text` is requested. |
 | `results[].highlights` | string[] | Returned when `highlights` is requested. |
-| `results[].highlightScores` | number[] | Similarity scores for highlights. |
 | `results[].summary` | string | Returned when `summary` is requested. |
 | `results[].subpages` | array | Nested result objects from subpage crawling. |
 | `results[].extras.links` | string[] | Extracted links when requested. |

@@ -1,11 +1,11 @@
 ---
 name: firecrawl-parse
+source: https://github.com/firecrawl/skills/tree/main/skills/core/firecrawl-parse
 description: |
   Convert a local file (PDF, DOCX, XLSX, HTML, …) to markdown, or answer questions about its content. Use whenever the input is a file path, not a URL.
 allowed-tools:
   - Bash(firecrawl *)
   - Bash(npx firecrawl-cli *)
-source: https://github.com/firecrawl/skills/tree/main/skills/core/firecrawl-parse
 ---
 
 # firecrawl parse
