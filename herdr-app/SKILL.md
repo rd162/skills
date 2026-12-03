@@ -2,7 +2,7 @@
 name: herdr-app
 description: "Control the Herdr desktop app window (spaces, tabs, panes, layouts, keys, mods) via the herdr-app CLI (`herdr-app ls`, `status`, `commands`, `do`, `check`, `shot`). Use when the user asks to arrange or inspect the Herdr desktop window, open spaces/tabs/splits there, or customize ~/.config/herdr-app/ layouts, keys, or mods. Not for Herdr TUI (`herdr`)."
 source: "`herdr-app --skill` (CLI-shipped, version-matched to herdr-app 0.1.18; also at https://github.com/herdrdev/herdr-app/blob/master/src/SKILL.md)"
-update: "after `brew upgrade --cask herdr-app`, re-run `herdr-app --skill` and overwrite the body below keeping this frontmatter"
+update: "after `brew upgrade --cask herdr-app`, re-run `herdr-app --skill` and overwrite the body between this frontmatter and `## Installed Reference Files` below"
 ---
 # herdr-app: drive the person's window
 
@@ -224,3 +224,11 @@ Never experiment with pointer/key automation on the person's real display.
 When developing the app on Linux, its `scripts/sandbox` provides an isolated
 home, core and display: `up`, `do`, `status`, `shot`, then `down` when done.
 Never stop a server or session you didn't start.
+
+## Installed Reference Files
+
+Before editing layouts, themes, keybindings, program mappings, or writing/debugging JS mods, read the live app-generated docs in `~/.config/herdr-app/` (or `$HERDR_APP_HOME/`):
+
+- **`~/.config/herdr-app/AGENTS.md`** (app-rewritten on start; do not edit): full specification not included in `herdr-app --skill`, covering `AGENTS.local.md` (user setup notes), layout JSON trees (`row`/`column`/`stack`/`block`, `floating` drawers, `window_blur`, custom `terminal_menu`/`toast`/`link_handlers`, `veil`/`lone`/`header`), `themes/*.json` & cascading look tokens, `keys.json` scopes & typed JSON bindings, `settings.json` options (`option_as_alt`, `minimum_contrast`, `clipboard_write`, `copy_on_select`, `pane_scrollbars`, `core`, `sounds`, `telemetry`), `programs.json` agent/icon/run overrides, and the `RECIPE.md` sharing format.
+- **`~/.config/herdr-app/AGENTS.local.md`** (user-owned; optional): read if present for machine-specific preferences and lasting setup notes.
+- **`~/.config/herdr-app/herdr.d.ts`** & **`~/.config/herdr-app/gpui-kit.d.ts`** (app-rewritten on start): exact TypeScript declarations for all `"herdr"` runtime functions/data (`spaces`, `agents`, `terminals`, `focused`, `openOverlay`, `exec`, `hc`, `watchFolder`, etc.) and GPUI UI elements/builders/controls (`div`, `View`, `EditorState`, `TextView`, `VirtualList`, native animations).
