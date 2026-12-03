@@ -4,7 +4,6 @@ description: "Control the Herdr desktop app window (spaces, tabs, panes, layouts
 source: "`herdr-app --skill` (CLI-shipped, version-matched to herdr-app 0.1.18; also at https://github.com/herdrdev/herdr-app/blob/master/src/SKILL.md)"
 update: "after `brew upgrade --cask herdr-app`, re-run `herdr-app --skill` and overwrite the body below keeping this frontmatter"
 ---
-
 # herdr-app: drive the person's window
 
 Herdr shows spaces, tabs and panes. herdr-core (`hc`) runs their terminals
