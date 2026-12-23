@@ -109,23 +109,26 @@ The master's role is synthesis, comparison, and gap identification.
 ## Deep Research Agent Polling Protocol
 
 When using asynchronous deep research tools
-(e.g., `deep_researcher_start` → `deep_researcher_check`),
-the research runs in the background and must be polled for results.
+(e.g., Exa Agent API `POST /agent/runs` → `GET /agent/runs/{id}` or SSE `Accept: text/event-stream`),
+the research runs in the background and must be polled (or streamed) to a terminal status
+(`completed`, `failed`, or `cancelled`).
 
-**⚠ MANDATORY: Wait minimum 30 seconds between status checks.**
+**⚠ MANDATORY: Wait minimum 30 seconds between status checks when polling in an agent loop**
+(to avoid wasting turns/tokens; `exa.agent.runs.poll_until_finished` in a Python script handles
+its own sleep loop without consuming agent turns).
 
 ```text
-∆1: Start deep research with clear, specific instructions
-    → receives research_id immediately
+∆1: Start deep research with clear, specific instructions (`POST /agent/runs` with explicit `effort`)
+    → receives run `id` (`agent_run_...`) immediately
 
-∆2: Wait AT LEAST 30 seconds before first status check
+∆2: Wait AT LEAST 30 seconds before first agent-turn status check
     → do NOT poll immediately — the research needs time to run
-    → use this wait time productively (run other searches in parallel)
+    → use this wait time productively (run `POST /search` calls in parallel)
 
-∆3: Check status with research_id
-    → status: "processing" → wait another 30+ seconds, check again
-    → status: "completed" → extract results
-    → status: "failed" → fall back to multi-query manual search
+∆3: Check status with `GET /agent/runs/{id}`
+    → non-terminal (`running` / `pending`) → wait another 30+ seconds, check again
+    → status: "completed" → extract `output.text` / `output.structured` and `output.grounding`
+    → status: "failed" or "cancelled" → surface error and fall back to multi-query `POST /search` (`type: "deep"`) + `POST /contents`
 
 ∆4: Keep polling with 30+ second intervals until completed or failed
     → typical completion times:
@@ -152,16 +155,17 @@ run standard Δ3 searches in parallel.
 The deep research results will supplement — not replace —
 standard search findings. Both contribute to saturation.
 
-### Deep Research Model Selection
+### Deep Research Effort / Mode Selection
 
-| Research need               | Model to use        | Expected wait |
-| --------------------------- | ------------------- | ------------- |
-| Simple factual lookup       | fast (~15s)         | 15-30 seconds |
-| Multi-source comparison     | balanced (~30-45s)  | 30-60 seconds |
-| HIGH-STAKES / comprehensive | pro/deep (~60-180s) | 1-3 minutes   |
-| Novel/niche topic           | pro/deep            | 1-3 minutes   |
+| Research need               | Exa endpoint / effort                                         | Expected wait |
+| --------------------------- | ------------------------------------------------------------- | ------------- |
+| Routine lookup / narrow gap | `POST /search` (`type: "auto"`, `contents.highlights: true`)  | 1–3 seconds   |
+| Multi-source comparison     | `POST /search` (`type: "deep"`) + `POST /contents`            | 3–12 seconds  |
+| HIGH-STAKES / comprehensive | `POST /agent/runs` (`effort: "high"`/`"xhigh"`, `"auto"`, or `"ultra"`) | 1–3+ minutes  |
+| Novel/niche topic           | `POST /search` (`type: "deep"`) or `POST /agent/runs` (`effort: "auto"`/`"high"`) | 10s–3 minutes |
 
-For HIGH-STAKES domains, ALWAYS use the deepest/pro model.
+For HIGH-STAKES domains, ALWAYS use the deepest mode (`POST /agent/runs` with high/metered effort,
+or multi-round `POST /search` with `type: "deep"` constrained to T1 sources plus `POST /contents`).
 The extra wait time is justified by the quality of evidence gathered.
 
 ---

@@ -45,8 +45,8 @@ This document serves as the single source of truth for proposal generation.
 ### 1.1 About the Client
 
 <!-- MANDATORY: Populate using BOTH RFP documents AND external research.
-     Use company_research_exa(), brave_web_search(), or web_search_exa()
-     to enrich beyond what the RFP states.
+     Use Exa `POST /agent/runs` (`company-research` skill) or `POST /search` (`type: "deep"`,
+     `category: "company"`) + `POST /contents` to enrich beyond what the RFP states.
      This context drives §1 Executive Summary and §1.2 Business Value in the proposal. -->
 
 | Attribute                | Details                                      | Source         |
@@ -95,11 +95,11 @@ This document serves as the single source of truth for proposal generation.
      but that shapes the proposal's executive summary, value proposition,
      and risk assessment.
 
-     TOOLS TO USE (in priority order):
-     1. company_research_exa("{ClientName}")  — best for structured company intel
-     2. brave_web_search("{ClientName} {industry} strategy {current_year}")
-     3. web_search_exa("{ClientName} annual report OR investor day OR digital transformation")
-     4. brave_news_search("{ClientName}") — for recent developments
+     TOOLS TO USE (in priority order, code-first via `exa-search` / `exa-contents` / `build-with-exa` / `company-research`):
+     1. Exa `POST /agent/runs` (`company-research` skill) — best for structured multi-field company intel
+     2. Exa `POST /search` (`type: "deep"`, `category: "company"`) for "{ClientName} {industry} strategy {current_year}"
+     3. Exa `POST /search` (`type: "deep"`) + `POST /contents` for "{ClientName} annual report OR investor day OR digital transformation"
+     4. Exa `POST /search` (`type: "auto"`, `category: "news"`, `startPublishedDate`) for recent developments
 
      SEARCH QUERIES (adapt to client):
      - "{ClientName} digital transformation strategy"

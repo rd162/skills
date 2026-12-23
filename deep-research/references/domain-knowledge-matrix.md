@@ -71,19 +71,35 @@ Tools are grouped by **capability**, not by name.
 At the tool-scan step, identify which capabilities are available
 and map to the best available tool per category.
 
-| Capability          | Preferred Tools (if available)                                  | Fallback                                          |
-| ------------------- | --------------------------------------------------------------- | ------------------------------------------------- |
-| **Code search**     | `get_code_context_exa()`, `query-docs()` (Context7)             | `grep`, `firecrawl_search()` site-scoped          |
-| **Library docs**    | `query-docs()` (Context7), `resolve-library-id()`               | `firecrawl_scrape()` on docs URL                  |
-| **Web search**      | `web_search_exa()`, `firecrawl_search()`, `kagi_search_fetch()` | Any tool with web search capability               |
-| **Academic search** | `web_search_advanced_exa(category="research paper")`            | `firecrawl_search()` site:arxiv.org, site:nih.gov |
-| **Company/market**  | `company_research_exa()`                                        | `web_search_exa(category="company")`              |
-| **People/experts**  | `people_search_exa()`                                           | `web_search_exa(category="people")`               |
-| **Page content**    | `firecrawl_scrape()`, `crawling_exa()`                          | `fetch()`, `kagi_summarizer()`                    |
-| **Summarize**       | `kagi_summarizer()`, `deep_researcher_start()`                  | Manual extraction from scrape                     |
-| **Deep research**   | `deep_researcher_start()` (exa-research-pro)                    | Multi-query web search + scrape                   |
-| **News/current**    | `firecrawl_search(sources: news)`, `web_search_exa()`           | Any search tool with date filter                  |
-| **Embedded search** | Built-in `web_search` (Claude), `search` (Copilot)              | Always available as last resort                   |
+Exa is used **code-first** via raw HTTP (`exa-search`, `exa-contents`, `build-with-exa`)
+or `exa-py` (`EXA_API_KEY`), with no Exa MCP server.
+
+| Capability          | Preferred Tools (if available)                                                                | Fallback                                             |
+| ------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| **Code search**     | `ctx7` / `find-docs` (Context7), Exa `POST /search` (`includeDomains: ["github.com"]`)        | `rg`, site-scoped web search                         |
+| **Library docs**    | `ctx7` / `find-docs` (Context7), vendor docs via Exa `POST /contents`                         | Direct fetch on official docs URL                    |
+| **Web search**      | Exa `POST /search` (`type: "auto"` for routine lookup; `type: "deep"` for synthesis/research) | Any available web search tool                        |
+| **Academic search** | Exa `POST /search` (`category: "research paper"`, `type: "deep"`)                             | Site-scoped search (`arxiv.org`, `nih.gov`)          |
+| **Company/market**  | Exa `POST /agent/runs` (`company-research` skill) or `POST /search` (`category: "company"`)   | Exa `POST /search` (`type: "deep"`)                  |
+| **People/experts**  | Exa `POST /search` (`category: "people"`)                                                     | Exa `POST /agent/runs` for structured multi-hop      |
+| **Page content**    | Exa `POST /contents` (`highlights`, `text`, or `summary`)                                     | Direct HTTP fetch                                    |
+| **Summarize**       | Exa `POST /contents` (`summary: true`) or `POST /answer` (cited answer)                       | Manual extraction from `POST /contents`              |
+| **Deep research**   | Exa `POST /search` (`type: "deep"`) + `POST /contents`, or `POST /agent/runs` (`effort`)      | Multi-query web search + full-page extraction        |
+| **News/current**    | Exa `POST /search` (`category: "news"`, `startPublishedDate`, `maxAgeHours`)                  | Any search tool with date filter                     |
+| **Embedded search** | Built-in web search (when Exa is unavailable)                                                 | Always available as last resort                      |
+
+### Exa Depth-Tier Mapping (inside `deep-research`)
+
+Upstream `exa-search` and `build-with-exa` keep `type: "auto"` as their general default for
+quick lookups. Inside `deep-research`, map Exa endpoints and modes explicitly to research depth:
+
+| Research depth | Exa endpoint & mode | Typical use |
+| --- | --- | --- |
+| **Routine lookup / narrow gap follow-up** | `POST /search` with `type: "auto"`, `contents: { "highlights": true }` | Single-angle check, verifying a specific fact, closing a narrow gap |
+| **Web research / deep dive / comparison / multi-source synthesis** | Default to `POST /search` with `type: "deep"` plus `POST /contents` on top primary sources | Multi-angle synthesis, comparisons, systematic sweeps (20–50 refs → top ~10 → top 3–5 full `POST /contents`) |
+| **High-stakes / wide synthesis / long-running research** | Exa Agent API (`POST /agent/runs` with explicit `effort`: fixed `high`/`xhigh` or metered `auto`/`ultra` with `budget.maxCostDollars`, polled via `GET /agent/runs/{id}`) or multi-round `POST /search` (`type: "deep"`) constrained to T1 domains + `POST /contents` | Medical/legal/financial/safety-critical domains, exhaustive entity or multi-hop synthesis |
+
+| **Company deep dives / comps / lists** | Default to `POST /agent/runs` (explicit `effort` + `outputSchema`; reuse schema patterns from `company-research`, called code-first via raw HTTP / `exa-py`, not MCP); use `POST /search` (`type: "auto"`, `category: "company"`, `contents: { "highlights": true }`) for quick low-latency lookups | Entity profiles, competitive landscapes, funding/leadership/news synthesis, fast homepage or company discovery |
 
 ### High-Stakes Domain Protocol
 
@@ -121,10 +137,11 @@ When uncertain whether a domain is high-stakes, **escalate to deep research**.
 
 ```text
 ∆1: Detect high-stakes domain (from table above or heuristic)
-∆2: Use deep research tool (MANDATORY, not optional)
-    → deep_researcher_start(model="exa-research-pro") or equivalent
-    → If deep research tool unavailable → run 5-8 targeted searches
-      across T1 academic sources with explicit safety focus
+∆2: Use deepest research mode (MANDATORY, not optional)
+    → Exa Agent API (`POST /agent/runs` with `effort: "high"`/`"xhigh"` or metered `"auto"`/`"ultra"`)
+      or multi-round `POST /search` (`type: "deep"`) constrained to T1 sources + `POST /contents`
+    → If async agent API unavailable → run 5-8 targeted `type: "deep"` searches
+      across T1 academic/regulatory sources with explicit safety focus
 ∆3: Cross-validate against T1 sources ONLY
     → Peer-reviewed journals, clinical guidelines, official regulatory text
     → T2-T4 sources may inform but NEVER override T1 for high-stakes claims

@@ -302,6 +302,12 @@ for new questions: `references/video-source-reanalysis.md`.
 For comprehensive research (novel/niche topic, systematic review, "deep dive",
 high-stakes): broad sweep (20-50 references) → filter to top ~10 by relevance and
 tier → summarize → select top 3-5 → extract full content → synthesize with citations.
+With Exa (code-first via `exa-search`, `exa-contents`, `build-with-exa`, no MCP server):
+default to `POST /search` with `type: "deep"` plus `POST /contents` on top primary
+sources for web research/deep dives (`type: "auto"` with `contents.highlights: true`
+for routine lookups or narrow gap follow-ups); use `POST /agent/runs` (explicit `effort`)
+or multi-round T1-constrained `type: "deep"` + `POST /contents` for high-stakes or
+wide synthesis (see `references/domain-knowledge-matrix.md`).
 
 **Multi-subject fan-out (MANDATORY when applicable):** research covering 2+ independent
 subjects with a sub-agent mechanism available → dispatch one sub-agent per subject

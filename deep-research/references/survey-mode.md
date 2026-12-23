@@ -94,10 +94,10 @@ Use `now(timezone="local")` → extract `current_year`. NEVER hardcode years.
 
 | # | Tool Priority | Purpose |
 | - | ------------- | ------- |
-| 1 | company_research_exa / web_search_exa | Entity profile, products, strategy |
-| 2 | web_search_exa / firecrawl_search | Industry position |
-| 3 | web_search_exa (news) | Recent developments |
-| 4+ | Site-specific | Multi-site intelligence |
+| 1 | Exa `POST /agent/runs` (`company-research`) or `POST /search` (`type: "deep"`, `category: "company"`) | Entity profile, products, strategy |
+| 2 | Exa `POST /search` (`type: "deep"`) + `POST /contents` on primary sources | Industry position |
+| 3 | Exa `POST /search` (`type: "auto"` or `"deep"`, `category: "news"`, `startPublishedDate`) | Recent developments |
+| 4+ | Exa `POST /search` (`includeDomains`) + `POST /contents` | Multi-site intelligence |
 
 ### 2.3 Record Findings with Tier
 
