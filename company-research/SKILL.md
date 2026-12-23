@@ -1,7 +1,6 @@
 ---
 name: company-research
 source: https://github.com/exa-labs/agent-skills/tree/main/skills/company-research
-context: fork
 description: Research companies and markets with Exa, including competitors, funding, news, financials, leadership, and LinkedIn profiles. Use when doing a company deep dive, competitor analysis, market research, or listing the companies in a market. Use lead-generation instead for ICP-based prospect lists and CSV output.
 ---
 
@@ -11,8 +10,8 @@ description: Research companies and markets with Exa, including competitors, fun
 
 Two Exa surfaces, two jobs:
 
-- **Exa Agent** (`agent_run`) — the default for company research. Use it for deep dives, competitor analysis, multi-angle research (product + funding + news + people), and building company lists. One Agent run handles query decomposition, multi-step searching, and synthesis internally — do not orchestrate many manual searches for work an Agent run covers.
-- **`web_search_advanced_exa`** — quick, low-latency lookups: a fast `category: "company"` discovery pass, a single news check, or finding a homepage.
+- **Exa Agent** (`agent_run`, `agent_run_status`) — the default for company research. Use it for deep dives, competitor analysis, multi-angle research (product + funding + news + people), and building company lists. One Agent run handles query decomposition, multi-step searching, and synthesis internally — do not orchestrate many manual searches for work an Agent run covers.
+- **`web_search_advanced_exa`** is for quick, low-latency lookups, such as a fast company discovery pass, a single news check, or finding a homepage.
 
 Do NOT use other Exa tools.
 
@@ -21,8 +20,8 @@ Do NOT use other Exa tools.
 Agent runs may stream to completion in one call. If a run outlives the MCP call window, continue waiting with its returned run ID.
 
 1. Call `agent_run` with a natural-language `query` and, when you want repeatable structure, an `outputSchema` (bound arrays with `maxItems`).
-2. If it returns `status: "running"` with a `runId`, call `agent_run` again with only that `runId` until `outputReady` is true.
-3. Read `output.text` or `output.structured`, plus `output.grounding` citations, from the `agent_run` result.
+2. If the run is still `running`, pass its `id` as `runId` to `agent_run_status`. On older servers, use `agent_run` with only `runId` if `agent_run_status` is not listed and the `agent_run` schema accepts `runId`. Do not start a replacement run.
+3. Stop checking once the run is `completed`, `failed`, or `cancelled`. If it completed, read `output.text` or `output.structured` and `output.grounding` from the final result.
 
 Useful inputs: `systemPrompt` (source preferences, dedup rules), `input.exclusion` (companies to avoid), `previousRunId` (a new follow-up run based on a completed run), `effort` (`"low"` default; `"auto"` or `"high"` for more depth).
 
@@ -78,30 +77,14 @@ agent_run {
 
 Use `web_search_advanced_exa` when a single fast search answers the question. Tune `numResults` to intent (a few → 10-20; comprehensive → 50-100; specified → match it).
 
-### Categories
-
-- `company` → homepages, rich metadata (headcount, location, funding, revenue)
-- `news` → press coverage, announcements
-- `people` → public professional profiles
-- No category (`type: "auto"`) → general web results, broader context
-
-Default to `type: "auto"`. Prefer `highlights` for content extraction; do not stack text + highlights + summary in one call.
-
-### Category-Specific Filter Restrictions
-
-Unsupported category/filter combinations return 400 errors:
-
-- `category: "company"` does not support published-date or crawl-date filters, `excludeDomains`, or exact-text filters; express constraints like "founded after 2020" in the query instead
-- `category: "people"` does not support published-date, crawl-date, domain, or exact-text filters; put all filtering in the natural-language query
-- Without a category (or with `news`), domain and date filters work fine
+Say in the query what kind of page you want, such as company homepages, news coverage or professional profiles. Default to `type: "auto"`. Prefer `highlights` for content extraction; do not stack text + highlights + summary in one call.
 
 ### Examples
 
 Discovery pass:
 ```
 web_search_advanced_exa {
-  "query": "AI infrastructure startups San Francisco",
-  "category": "company",
+  "query": "AI infrastructure startups in San Francisco, company homepages",
   "numResults": 20,
   "type": "auto"
 }
@@ -110,8 +93,7 @@ web_search_advanced_exa {
 News check:
 ```
 web_search_advanced_exa {
-  "query": "Anthropic AI safety",
-  "category": "news",
+  "query": "Anthropic AI safety news coverage",
   "numResults": 15,
   "startPublishedDate": "2025-01-01"
 }
@@ -120,8 +102,7 @@ web_search_advanced_exa {
 Key people:
 ```
 web_search_advanced_exa {
-  "query": "VP Engineering AI infrastructure",
-  "category": "people",
+  "query": "VP Engineering at an AI infrastructure company, professional profile",
   "numResults": 20
 }
 ```
